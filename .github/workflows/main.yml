@@ -1,10 +1,9 @@
-name: Build Supertonic TTS (mod bridge)
-
+name: build-supertonic
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
-
+  push:
+    paths:
+      - '.github/workflows/build.yml'
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,10 +11,10 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch app source
+      - name: Fetch modded source
         run: |
-          curl -sSL -o /tmp/src.zip "https://muse.ai/files/1477436088786197/30469050536029264/jpajgc69bmqb20rm3zrnkxdd/supertonic-bridge-src.zip"
-          unzip -o -q /tmp/src.zip -d .
+          curl -L -o /tmp/src.zip "https://muse.ai/files/1477436088786197/2382814985817384/j5tkdypjfl1et66znn476rad/supertonic-bridge-src2.zip"
+          unzip -o /tmp/src.zip -d .
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -23,19 +22,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
-      - name: Ensure Android SDK platform 36
+      - name: Install Android SDK platform 36
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" || true
       - name: Build debug APK
-        run: gradle :app:assembleDebug --no-daemon --console=plain -Porg.gradle.java.installations.auto-download=false
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        run: gradle :app:assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
         with:
-          name: supertonic-tts-apk
+          name: supertonic-apk
           path: app/build/outputs/apk/debug/*.apk
-      - name: Publish release with APK
-        uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Supertonic TTS bridge - build ${{ github.run_number }}
           files: app/build/outputs/apk/debug/*.apk
